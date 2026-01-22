@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Macros Tracker</title>
+  <style>
+    :root{
+      --bg:#0b0f19; --muted:#93a4c7; --text:#e8eefc;
+      --line:rgba(255,255,255,.09); --shadow:0 14px 40px rgba(0,0,0,.35);
+      --radius:16px; --pad:16px;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+      --sans:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      --barbg: rgba(255,255,255,.06);
+      --barP: rgba(122,162,255,.55);
+      --barC: rgba(96,211,148,.55);
+      --barF: rgba(255,209,102,.55);
+      --accent: rgba(122,162,255,.18);
+      --accentBorder: rgba(122,162,255,.35);
+      --danger: rgba(255,107,107,.12);
+      --dangerBorder: rgba(255,107,107,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans); color:var(--text);
+      background:
+        radial-gradient(900px 500px at 20% 0%, rgba(122,162,255,.18), transparent 60%),
+        radial-gradient(900px 500px at 80% 20%, rgba(96,211,148,.10), transparent 60%),
+        var(--bg);
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:22px}
+    header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+    h1{font-size:22px;margin:0 0 6px;letter-spacing:.2px}
+    .sub{color:var(--muted);font-size:13px;margin:0}
+    .date-pill{
+      background:rgba(255,255,255,.06); border:1px solid var(--line);
+      padding:10px 12px; border-radius:999px; display:flex;align-items:center;gap:10px
+    }
+    .date-pill input{background:transparent;border:none;color:var(--text);font:inherit;outline:none}
+    .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:16px}
+    .card{
+      background:rgba(18,26,43,.92); border:1px solid var(--line);
+      border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden
+    }
+    .card .hd{
+      padding:14px var(--pad); border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;gap:12px
+    }
+    .card .hd h2{font-size:14px;margin:0;letter-spacing:.2px;color:#cfe0ff}
+    .card .bd{padding:var(--pad)}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input,button,select{
+      width:100%; border-radius:12px; border:1px solid var(--line);
+      background:rgba(255,255,255,.04); color:var(--text);
+      padding:10px 12px; outline:none; font:inherit
+    }
+    input::placeholder{color:rgba(147,164,199,.65)}
+    input[type="number"]{font-family:var(--mono)}
+    button{cursor:pointer;transition:transform .02s ease, background .2s ease, border-color .2s ease;white-space:nowrap}
+    button:active{transform:translateY(1px)}
+    .btn-primary{background:var(--accent);border-color:var(--accentBorder)}
+    .btn-primary:hover{background:rgba(122,162,255,.24)}
+    .btn-ghost{background:transparent}
+    .btn-ghost:hover{background:rgba(255,255,255,.06)}
+    .btn-danger{background:var(--danger);border-color:var(--dangerBorder)}
+    .btn-danger:hover{background:rgba(255,107,107,.18)}
+    .hint{color:var(--muted);font-size:12px;margin:10px 0 0}
+
+    .row{display:grid;grid-template-columns:1.2fr .55fr .55fr .55fr auto;gap:10px;align-items:end}
+    .settings{
+      display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:12px;
+    }
+    .settings .span-2{grid-column: span 2;}
+    .settings .span-all{grid-column:1 / -1}
+    .inline{
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+      padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+    }
+    .inline .kv{display:flex; gap:8px; align-items:baseline}
+    .inline .k{color:var(--muted);font-size:12px}
+    .inline .v{font-family:var(--mono);font-size:13px}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px}
+    th{text-align:left;color:var(--muted);font-weight:600}
+    td.num{font-family:var(--mono);text-align:right}
+    td.actions{width:1%;white-space:nowrap;text-align:right}
+
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:10px 12px;border-radius:14px;border:1px solid var(--line);
+      background:rgba(255,255,255,.04)
+    }
+
+    .metric{
+      padding:12px;border-radius:14px;border:1px solid var(--line);
+      background:rgba(255,255,255,.03); margin-bottom:10px
+    }
+    .metric .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+    .metric .k{font-size:12px;color:var(--muted)}
+    .metric .v{font-size:18px;font-family:var(--mono)}
+    .metric .small{font-size:12px;color:var(--muted);font-family:var(--mono)}
+    .bar{
+      height:10px; border-radius:999px; background:var(--barbg);
+      overflow:hidden; border:1px solid rgba(255,255,255,.08);
+      margin-top:10px
+    }
+    .fill{height:100%;width:0%}
+    .fill.p{background:var(--barP)}
+    .fill.c{background:var(--barC)}
+    .fill.f{background:var(--barF)}
+    .cal-box{
+      margin-top:10px;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.10);
+      background:linear-gradient(180deg, rgba(122,162,255,.12), rgba(255,255,255,.02));
+      display:flex;justify-content:space-between;align-items:baseline;gap:10px
+    }
+    .cal-box .k{color:var(--muted);font-size:12px}
+    .cal-box .v{font-family:var(--mono);font-size:22px}
+    .empty{
+      padding:18px;color:var(--muted);font-size:13px;
+      border:1px dashed rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.02)
+    }
+    .tools{display:flex;gap:10px;flex-wrap:wrap}
+    .tools button{width:auto;padding:10px 12px}
+
+    @media (max-width:920px){
+      .grid{grid-template-columns:1fr}
+      .row{grid-template-columns:1fr 1fr 1fr}
+      .row .span-2{grid-column:span 2}
+      .row .span-3{grid-column:span 3}
+      .settings{grid-template-columns:1fr}
+      .settings .span-2{grid-column:auto}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Daily Macros Tracker</h1>
+        <p class="sub">Log foods → totals + auto targets (sex/activity/weight) + progress bars. Saved locally in your browser.</p>
+      </div>
+
+      <div class="date-pill" title="Entries are stored per date">
+        <span style="color: var(--muted); font-size: 12px;">Date</span>
+        <input id="day" type="date" />
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="hd">
+          <h2>Add food</h2>
+          <div class="tools">
+            <button class="btn-ghost" id="btnSample" type="button">Add sample</button>
+            <button class="btn-ghost" id="btnExport" type="button">Export CSV</button>
+            <button class="btn-danger" id="btnReset" type="button">New day (clear)</button>
+          </div>
+        </div>
+
+        <div class="bd">
+          <div class="settings">
+            <div>
+              <label for="sex">Sex</label>
+              <select id="sex">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="activity">Activity level</label>
+              <select id="activity">
+                <option value="sedentary">Sedentary</option>
+                <option value="mild">Mildly active</option>
+                <option value="very">Very active</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="weightKg">Weight (kg)</label>
+              <input id="weightKg" type="number" inputmode="decimal" step="0.1" min="0" placeholder="e.g., 82.5" />
+            </div>
+
+            <div>
+              <label for="protPerKg">Protein (g/kg)</label>
+              <input id="protPerKg" type="number" inputmode="decimal" step="0.1" min="0" value="2.0" />
+            </div>
+
+            <div>
+              <label for="fatPerKg">Fat (g/kg)</label>
+              <input id="fatPerKg" type="number" inputmode="decimal" step="0.1" min="0" />
+            </div>
+
+            <div>
+              <label for="kcalPerKg">Calories heuristic (kcal/kg)</label>
+              <input id="kcalPerKg" type="number" inputmode="decimal" step="0.5" min="0" />
+            </div>
+
+            <div class="span-all inline" title="Auto-calculated targets (you can override by editing the target boxes on the right)">
+              <div class="kv"><span class="k">Auto kcal target:</span> <span class="v" id="autoKcal">—</span></div>
+              <div class="kv"><span class="k">Auto P target:</span> <span class="v" id="autoPTarget">—</span></div>
+              <div class="kv"><span class="k">Auto F target:</span> <span class="v" id="autoFTarget">—</span></div>
+              <div class="kv"><span class="k">Auto C target:</span> <span class="v" id="autoCTarget">—</span></div>
+            </div>
+
+            <div class="span-all hint">
+              Logic: P = 2.0 g/kg (editable). Calories ≈ weight × kcal/kg (depends on sex + activity). Fat uses g/kg (depends on activity). Carbs fill remaining calories.
+            </div>
+          </div>
+
+          <form id="foodForm">
+            <div class="row">
+              <div class="span-3">
+                <label for="name">Food</label>
+                <input id="name" placeholder="e.g., Greek yoghurt, 200g" required />
+              </div>
+
+              <div>
+                <label for="protein">Protein (g)</label>
+                <input id="protein" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0" required />
+              </div>
+
+              <div>
+                <label for="carbs">Carbs (g)</label>
+                <input id="carbs" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0" required />
+              </div>
+
+              <div>
+                <label for="fat">Fat (g)</label>
+                <input id="fat" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0" required />
+              </div>
+
+              <div>
+                <button class="btn-primary" type="submit">Add</button>
+              </div>
+            </div>
+            <p class="hint">Calories are calculated as P×4 + C×4 + F×9.</p>
+          </form>
+
+          <div style="margin-top: 14px;">
+            <div id="tableWrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="hd">
+          <h2>Totals & Progress</h2>
+          <span class="chip">
+            <span style="color: var(--muted); font-size: 12px;">Entries</span>
+            <span id="entryCount" style="font-family: var(--mono);">0</span>
+          </span>
+        </div>
+
+        <div class="bd">
+          <!-- Targets (override) -->
+          <div class="settings" style="margin-bottom: 10px;">
+            <div>
+              <label for="pTargetOverride">Protein target (g)</label>
+              <input id="pTargetOverride" type="number" inputmode="decimal" step="1" min="0" placeholder="auto" />
+            </div>
+            <div>
+              <label for="cTargetOverride">Carb target (g)</label>
+              <input id="cTargetOverride" type="number" inputmode="decimal" step="1" min="0" placeholder="auto" />
+            </div>
+            <div class="span-2">
+              <label for="fTargetOverride">Fat target (g)</label>
+              <input id="fTargetOverride" type="number" inputmode="decimal" step="1" min="0" placeholder="auto" />
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="top">
+              <div><div class="k">Protein</div><div class="small" id="pRemain">—</div></div>
+              <div class="v"><span id="tProtein">0.0</span> g</div>
+            </div>
+            <div class="bar"><div class="fill p" id="barP"></div></div>
+            <div class="hint" style="margin-top:8px;">Target: <span id="pTarget">—</span> g</div>
+          </div>
+
+          <div class="metric">
+            <div class="top">
+              <div><div class="k">Carbs</div><div class="small" id="cRemain">—</div></div>
+              <div class="v"><span id="tCarbs">0.0</span> g</div>
+            </div>
+            <div class="bar"><div class="fill c" id="barC"></div></div>
+            <div class="hint" style="margin-top:8px;">Target: <span id="cTarget">—</span> g</div>
+          </div>
+
+          <div class="metric">
+            <div class="top">
+              <div><div class="k">Fat</div><div class="small" id="fRemain">—</div></div>
+              <div class="v"><span id="tFat">0.0</span> g</div>
+            </div>
+            <div class="bar"><div class="fill f" id="barF"></div></div>
+            <div class="hint" style="margin-top:8px;">Target: <span id="fTarget">—</span> g</div>
+          </div>
+
+          <div class="cal-box">
+            <div>
+              <div class="k">Estimated calories consumed</div>
+              <div class="hint" style="margin:4px 0 0;">(P×4 + C×4 + F×9)</div>
+            </div>
+            <div class="v"><span id="tCals">0</span> kcal</div>
+          </div>
+
+          <div class="cal-box" style="margin-top:10px;">
+            <div>
+              <div class="k">Auto calorie target</div>
+              <div class="hint" style="margin:4px 0 0;">(weight × kcal/kg)</div>
+            </div>
+            <div class="v"><span id="kcalTarget">—</span> kcal</div>
+          </div>
+
+          <div class="empty" style="margin-top:12px;">
+            If you want: add “cut / maintain / bulk” and it’ll shift calorie target + carbs accordingly.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Inputs
+    const dayInput = $("day");
+    const sex = $("sex");
+    const activity = $("activity");
+    const weightKg = $("weightKg");
+    const protPerKg = $("protPerKg");
+    const fatPerKg = $("fatPerKg");
+    const kcalPerKg = $("kcalPerKg");
+
+    // Overrides
+    const pTargetOverride = $("pTargetOverride");
+    const cTargetOverride = $("cTargetOverride");
+    const fTargetOverride = $("fTargetOverride");
+
+    const form = $("foodForm");
+    const nameInput = $("name");
+    const proteinInput = $("protein");
+    const carbsInput = $("carbs");
+    const fatInput = $("fat");
+
+    // Outputs
+    const tableWrap = $("tableWrap");
+    const entryCount = $("entryCount");
+    const tProtein = $("tProtein");
+    const tCarbs = $("tCarbs");
+    const tFat = $("tFat");
+    const tCals = $("tCals");
+
+    const pTargetEl = $("pTarget");
+    const cTargetEl = $("cTarget");
+    const fTargetEl = $("fTarget");
+    const kcalTargetEl = $("kcalTarget");
+
+    const pRemain = $("pRemain");
+    const cRemain = $("cRemain");
+    const fRemain = $("fRemain");
+
+    const barP = $("barP");
+    const barC = $("barC");
+    const barF = $("barF");
+
+    // Auto target display
+    const autoKcal = $("autoKcal");
+    const autoPTarget = $("autoPTarget");
+    const autoFTarget = $("autoFTarget");
+    const autoCTarget = $("autoCTarget");
+
+    const btnReset = $("btnReset");
+    const btnExport = $("btnExport");
+    const btnSample = $("btnSample");
+
+    // Storage
+    const SETTINGS_KEY = "macros:settings:v2";
+    function keyForDate(iso){ return `macros:${iso}`; }
+
+    function todayISO(){
+      const d=new Date();
+      const y=d.getFullYear();
+      const m=String(d.getMonth()+1).padStart(2,"0");
+      const day=String(d.getDate()).padStart(2,"0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function loadEntries(iso){
+      try{
+        const raw=localStorage.getItem(keyForDate(iso));
+        if(!raw) return [];
+        const parsed=JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      }catch{ return []; }
+    }
+
+    function saveEntries(iso, entries){
+      localStorage.setItem(keyForDate(iso), JSON.stringify(entries));
+    }
+
+    function loadSettings(){
+      try{
+        const raw=localStorage.getItem(SETTINGS_KEY);
+        if(!raw) return {};
+        return JSON.parse(raw) || {};
+      }catch{ return {}; }
+    }
+
+    function saveSettings(obj){
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj));
+    }
+
+    // Helpers
+    function fmt1(x){ return (Math.round(x*10)/10).toFixed(1); }
+    function round0(x){ return String(Math.round(x)); }
+    function sum(entries, field){ return entries.reduce((a,e)=>a+(Number(e[field])||0),0); }
+    function calcCals(p,c,f){ return Math.round(p*4 + c*4 + f*9); }
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+    }
+    function clamp(n,min,max){ return Math.max(min, Math.min(max,n)); }
+    function pct(consumed,target){
+      if(!target || target<=0) return 0;
+      return clamp((consumed/target)*100,0,100);
+    }
+    function remainText(consumed,target){
+      if(!target || target<=0) return "No target set";
+      const r = target - consumed;
+      const abs = Math.abs(r);
+      return (r>=0) ? `${fmt1(abs)} g remaining` : `${fmt1(abs)} g over`;
+    }
+
+    // ---- Auto heuristics ----
+    // kcal/kg baseline varies by sex + activity.
+    // You can override by editing kcal/kg box.
+    function defaultKcalPerKg(sexVal, actVal){
+      // Rough, practical defaults for maintenance.
+      // male tends higher than female at same kg (on average).
+      const base = (sexVal === "female") ? 26 : 28; // sedentary base
+      const actAdd = (actVal === "sedentary") ? 0 : (actVal === "mild" ? 4 : 8);
+      return base + actAdd; // e.g. male mild 32, very 36
+    }
+
+    // fat g/kg depends on activity
+    function defaultFatPerKg(actVal){
+      return (actVal === "sedentary") ? 0.8 : (actVal === "mild" ? 1.0 : 1.2);
+    }
+
+    function getAutoTargets(){
+      const w = Number(weightKg.value);
+      const pMult = Number(protPerKg.value);
+
+      const kcalKg = Number(kcalPerKg.value);
+      const fatKg = Number(fatPerKg.value);
+
+      const validW = Number.isFinite(w) && w > 0;
+
+      const kcalTarget = validW && Number.isFinite(kcalKg) && kcalKg > 0 ? (w * kcalKg) : 0;
+      const pTarget = validW && Number.isFinite(pMult) && pMult >= 0 ? (w * pMult) : 0;
+      const fTarget = validW && Number.isFinite(fatKg) && fatKg >= 0 ? (w * fatKg) : 0;
+
+      // Carbs fill remaining calories after protein+fat (never below 0)
+      const kcalFromP = pTarget * 4;
+      const kcalFromF = fTarget * 9;
+      const remaining = Math.max(0, kcalTarget - kcalFromP - kcalFromF);
+      const cTarget = remaining / 4;
+
+      return { kcalTarget, pTarget, cTarget, fTarget };
+    }
+
+    // Apply overrides (if user typed them)
+    function getEffectiveTargets(){
+      const auto = getAutoTargets();
+      const pO = Number(pTargetOverride.value);
+      const cO = Number(cTargetOverride.value);
+      const fO = Number(fTargetOverride.value);
+
+      return {
+        kcalTarget: auto.kcalTarget,
+        pTarget: (Number.isFinite(pO) && pO > 0) ? pO : auto.pTarget,
+        cTarget: (Number.isFinite(cO) && cO > 0) ? cO : auto.cTarget,
+        fTarget: (Number.isFinite(fO) && fO > 0) ? fO : auto.fTarget
+      };
+    }
+
+    function render(){
+      const iso = dayInput.value;
+      const entries = loadEntries(iso);
+
+      entryCount.textContent = String(entries.length);
+
+      const p = sum(entries,"protein");
+      const c = sum(entries,"carbs");
+      const f = sum(entries,"fat");
+
+      tProtein.textContent = fmt1(p);
+      tCarbs.textContent = fmt1(c);
+      tFat.textContent = fmt1(f);
+      tCals.textContent = String(calcCals(p,c,f));
+
+      const auto = getAutoTargets();
+      autoKcal.textContent = auto.kcalTarget > 0 ? round0(auto.kcalTarget) + " kcal" : "—";
+      autoPTarget.textContent = auto.pTarget > 0 ? fmt1(auto.pTarget) + " g" : "—";
+      autoFTarget.textContent = auto.fTarget > 0 ? fmt1(auto.fTarget) + " g" : "—";
+      autoCTarget.textContent = auto.cTarget > 0 ? fmt1(auto.cTarget) + " g" : "—";
+
+      const { kcalTarget, pTarget, cTarget, fTarget } = getEffectiveTargets();
+
+      kcalTargetEl.textContent = kcalTarget > 0 ? round0(kcalTarget) : "—";
+
+      pTargetEl.textContent = pTarget > 0 ? fmt1(pTarget) : "—";
+      cTargetEl.textContent = cTarget > 0 ? fmt1(cTarget) : "—";
+      fTargetEl.textContent = fTarget > 0 ? fmt1(fTarget) : "—";
+
+      pRemain.textContent = remainText(p,pTarget);
+      cRemain.textContent = remainText(c,cTarget);
+      fRemain.textContent = remainText(f,fTarget);
+
+      barP.style.width = `${pct(p,pTarget)}%`;
+      barC.style.width = `${pct(c,cTarget)}%`;
+      barF.style.width = `${pct(f,fTarget)}%`;
+
+      if(entries.length === 0){
+        tableWrap.innerHTML = `<div class="empty">No entries yet for ${iso}. Add your first food above.</div>`;
+        return;
+      }
+
+      const rows = entries.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(e=>{
+        const kcal = calcCals(Number(e.protein)||0, Number(e.carbs)||0, Number(e.fat)||0);
+        return `
+          <tr>
+            <td>${escapeHtml(e.name)}</td>
+            <td class="num">${fmt1(Number(e.protein)||0)}</td>
+            <td class="num">${fmt1(Number(e.carbs)||0)}</td>
+            <td class="num">${fmt1(Number(e.fat)||0)}</td>
+            <td class="num">${kcal}</td>
+            <td class="actions">
+              <button class="btn-ghost" data-action="dup" data-id="${e.id}" title="Duplicate">↻</button>
+              <button class="btn-danger" data-action="del" data-id="${e.id}" title="Delete">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tableWrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Food</th>
+              <th class="num">P (g)</th>
+              <th class="num">C (g)</th>
+              <th class="num">F (g)</th>
+              <th class="num">kcal</th>
+              <th class="actions"></th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function addEntry(entry){
+      const iso = dayInput.value;
+      const entries = loadEntries(iso);
+      entries.push(entry);
+      saveEntries(iso, entries);
+      render();
+    }
+
+    // ---- Init ----
+    dayInput.value = todayISO();
+
+    // Restore settings
+    const s = loadSettings();
+    if (s.sex) sex.value = s.sex;
+    if (s.activity) activity.value = s.activity;
+    if (s.weightKg != null) weightKg.value = s.weightKg;
+    if (s.protPerKg != null) protPerKg.value = s.protPerKg;
+
+    // Set defaults for kcal/kg & fat g/kg if not saved
+    if (s.kcalPerKg != null) kcalPerKg.value = s.kcalPerKg;
+    else kcalPerKg.value = defaultKcalPerKg(sex.value, activity.value);
+
+    if (s.fatPerKg != null) fatPerKg.value = s.fatPerKg;
+    else fatPerKg.value = defaultFatPerKg(activity.value);
+
+    if (s.pTargetOverride != null) pTargetOverride.value = s.pTargetOverride;
+    if (s.cTargetOverride != null) cTargetOverride.value = s.cTargetOverride;
+    if (s.fTargetOverride != null) fTargetOverride.value = s.fTargetOverride;
+
+    render();
+
+    function persistSettings(){
+      saveSettings({
+        sex: sex.value,
+        activity: activity.value,
+        weightKg: weightKg.value,
+        protPerKg: protPerKg.value,
+        fatPerKg: fatPerKg.value,
+        kcalPerKg: kcalPerKg.value,
+        pTargetOverride: pTargetOverride.value,
+        cTargetOverride: cTargetOverride.value,
+        fTargetOverride: fTargetOverride.value
+      });
+      render();
+    }
+
+    // When sex/activity changes, update kcal/kg & fat g/kg defaults *unless user already edited them*
+    function maybeUpdateHeuristics(){
+      // If user hasn't typed a custom value (blank) or value matches an old default, just update to new default.
+      // Simpler: always reset to defaults on sex/activity change IF the field wasn't manually touched (tracked in dataset).
+      if (!kcalPerKg.dataset.touched) kcalPerKg.value = defaultKcalPerKg(sex.value, activity.value);
+      if (!fatPerKg.dataset.touched) fatPerKg.value = defaultFatPerKg(activity.value);
+      persistSettings();
+    }
+
+    [kcalPerKg, fatPerKg].forEach(el=>{
+      el.addEventListener("input", ()=>{ el.dataset.touched = "1"; persistSettings(); });
+      el.addEventListener("change", ()=>{ el.dataset.touched = "1"; persistSettings(); });
+    });
+
+    [sex, activity].forEach(el=>{
+      el.addEventListener("change", maybeUpdateHeuristics);
+    });
+
+    [dayInput, weightKg, protPerKg, pTargetOverride, cTargetOverride, fTargetOverride].forEach(el=>{
+      el.addEventListener("input", persistSettings);
+      el.addEventListener("change", persistSettings);
+    });
+
+    // Submit
+    form.addEventListener("submit",(ev)=>{
+      ev.preventDefault();
+      const name = nameInput.value.trim();
+      const protein = Number(proteinInput.value);
+      const carbs = Number(carbsInput.value);
+      const fat = Number(fatInput.value);
+
+      if(!name) return;
+      const anyBad=[protein,carbs,fat].some(v=>Number.isNaN(v)||v<0);
+      if(anyBad){ alert("Please enter non-negative numbers for protein/carbs/fat."); return; }
+
+      addEntry({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
+        name, protein, carbs, fat, ts: Date.now()
+      });
+
+      nameInput.value=""; proteinInput.value=""; carbsInput.value=""; fatInput.value="";
+      nameInput.focus();
+    });
+
+    // Table actions
+    tableWrap.addEventListener("click",(ev)=>{
+      const btn = ev.target.closest("button[data-action]");
+      if(!btn) return;
+      const action = btn.getAttribute("data-action");
+      const id = btn.getAttribute("data-id");
+      const iso = dayInput.value;
+      const entries = loadEntries(iso);
+      const idx = entries.findIndex(e=>e.id===id);
+      if(idx===-1) return;
+
+      if(action==="del"){
+        entries.splice(idx,1);
+        saveEntries(iso,entries);
+        render();
+      }else if(action==="dup"){
+        const e=entries[idx];
+        entries.push({
+          ...e,
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
+          ts: Date.now()
+        });
+        saveEntries(iso,entries);
+        render();
+      }
+    });
+
+    // Reset day
+    btnReset.addEventListener("click",()=>{
+      const iso=dayInput.value;
+      const ok=confirm(`Clear all entries for ${iso}?`);
+      if(!ok) return;
+      localStorage.removeItem(keyForDate(iso));
+      render();
+    });
+
+    // Export
+    btnExport.addEventListener("click",()=>{
+      const iso=dayInput.value;
+      const entries=loadEntries(iso);
+      const header=["date","food","protein_g","carbs_g","fat_g","kcal"];
+      const lines=[header.join(",")];
+
+      for(const e of entries){
+        const p=Number(e.protein)||0, c=Number(e.carbs)||0, f=Number(e.fat)||0;
+        const kcal=calcCals(p,c,f);
+        lines.push([iso, csvCell(e.name), fmt1(p), fmt1(c), fmt1(f), kcal].join(","));
+      }
+
+      const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url; a.download=`macros-${iso}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    function csvCell(value){
+      const s=String(value??"");
+      if (/[,"\n]/.test(s)) return `"${s.replaceAll('"','""')}"`;
+      return s;
+    }
+
+    // Sample
+    btnSample.addEventListener("click",()=>{
+      if(!weightKg.value) weightKg.value = 80;
+      persistSettings();
+      addEntry({ id: crypto.randomUUID?.() ?? String(Date.now())+"a", name:"Greek yoghurt (200g)", protein:20, carbs:8, fat:0, ts:Date.now() });
+      addEntry({ id: crypto.randomUUID?.() ?? String(Date.now())+"b", name:"Chicken breast (150g)", protein:46, carbs:0, fat:5, ts:Date.now()+1 });
+    });
+  </script>
+</body>
+</html>
